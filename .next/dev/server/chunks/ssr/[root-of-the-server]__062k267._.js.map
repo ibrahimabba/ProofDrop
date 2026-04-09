@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 10, "column": 0}, "map": {"version":3,"sources":["file:///Users/mac/Documents/ProofDrop/src/context/WalletProvider.tsx"],"sourcesContent":["\"use client\";\n\n// Temporarily disabled due to package version conflicts\n// import { AptosWalletAdapterProvider } from \"@aptos-labs/wallet-adapter-react\";\n// import { APTOS_NETWORK } from \"@/lib/aptos\";\nimport { PropsWithChildren } from \"react\";\n\nexport default function WalletProvider({ children }: PropsWithChildren) {\n  // Wallet adapter temporarily disabled - uncomment when package issues are resolved\n  return <>{children}</>;\n  \n  /*\n  return (\n    <AptosWalletAdapterProvider\n      autoConnect={true}\n      dappConfig={{\n        network: APTOS_NETWORK,\n        aptosApiKeys: {},\n      }}\n      onError={(error) => {\n        console.warn(\"[Wallet]\", error);\n      }}\n    >\n      {children}\n    </AptosWalletAdapterProvider>\n  );\n  */\n}\n"],"names":["WalletProvider","children"],"mappings":";;;;;AAAA;;AAOe,SAASA,eAAe,EAAEC,QAAQ,EAAqB;IACpE,mFAAmF;IACnF,qBAAO;kBAAGA;;AAEV;;;;;;;;;;;;;;;EAeA,GACF"}}]
-}

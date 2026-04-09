@@ -1,3 +1,0 @@
-{"timestamp":"00:00:00.956","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:10.809","source":"Browser","level":"INFO","message":"%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"}
-{"timestamp":"00:01:15.641","source":"Server","level":"WARN","message":"[Shelby] upload failed (non-fatal): TypeError: fetch failed"}
