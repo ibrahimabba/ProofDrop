@@ -14,13 +14,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const proof = saveProof({ fileName, fileSize, hash });
+    const proof = await saveProof({ fileName, fileSize, hash });
     return NextResponse.json(proof, { status: 201 });
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body" },
-      { status: 400 }
-    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Invalid request body";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }
 

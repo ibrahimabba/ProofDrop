@@ -57,8 +57,8 @@ export default function FileUploader({ onProofCreated }: Props) {
   const statusLabel: Record<Status, string> = {
     idle: "",
     hashing: "⏳ Generating SHA-256 hash…",
-    storing: "📦 Storing proof on mock Shelby…",
-    done: "✅ Proof stored successfully!",
+    storing: "📦 Storing proof on Shelby…",
+    done: "✅ Proof stored on Shelby!",
     error: `❌ ${error}`,
   };
 

@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ProofDrop
+
+**File integrity proofs powered by Shelby** — upload any file, generate its SHA-256 hash, store the proof as a blob on the [Shelby network](https://docs.shelby.xyz), and verify it later.
+
+## What It Does
+
+| Step | Description |
+|------|-------------|
+| 📄 **Upload** | Drag-and-drop or browse to select any file. |
+| 🔒 **Hash** | A SHA-256 hash is generated client-side using the Web Crypto API. |
+| 📦 **Store** | The proof (hash + metadata) is uploaded as a JSON blob to the Shelby blob storage API. |
+| 🔍 **Verify** | Re-upload the same file and enter its Proof ID to verify the hash matches the one stored on Shelby. |
+
+## Tech Stack
+
+- **Next.js 16** (App Router)
+- **React 19**
+- **TypeScript**
+- **Tailwind CSS 4**
+- **Shelby Blob Storage API** (`api.shelbynet.shelby.xyz`)
+- Web Crypto API for SHA-256 hashing
+
+## Project Structure
+
+```
+src/
+├── app/
+│   ├── page.tsx              # Main UI — tabs for Upload, Proofs, Verify
+│   ├── layout.tsx            # Root layout
+│   ├── globals.css           # Tailwind + global styles
+│   └── api/
+│       ├── proofs/route.ts   # GET all proofs / POST new proof
+│       └── verify/route.ts   # POST verify a hash against a stored proof
+├── components/
+│   ├── FileUploader.tsx      # Drag-and-drop upload + hash + store flow
+│   ├── ProofList.tsx         # Displays all stored proofs
+│   └── VerifySection.tsx     # Re-upload + proof ID verification form
+└── lib/
+    ├── hash.ts               # SHA-256 file hashing utility
+    ├── shelby.ts             # Shelby API client (uploadBlob / getBlob)
+    └── store.ts              # Proof storage layer backed by Shelby
+```
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+# Install dependencies
+npm install
+
+# (Optional) Set a custom Shelby account name
+export SHELBY_ACCOUNT=proofdrop
+
+# Start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How It Works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Upload a file** — the app reads the file in the browser and computes a SHA-256 hash (nothing leaves the browser at this step).
+2. **Store the proof** — the hash and file metadata are sent to `/api/proofs`, which uploads a JSON blob to Shelby via `PUT /v1/blobs/{account}/proofs/{id}`.
+3. **View proofs** — the "Stored Proofs" tab lists all proofs from a local index (resets on server restart, but blobs persist on Shelby).
+4. **Verify** — on the "Verify" tab, paste a Proof ID and re-upload the original file. The server fetches the proof from Shelby via `GET /v1/blobs/{account}/proofs/{id}` and compares hashes.
 
-## Learn More
+## Shelby API Endpoints Used
 
-To learn more about Next.js, take a look at the following resources:
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `PUT`  | `/v1/blobs/{account}/{blobName}` | Upload proof blob |
+| `GET`  | `/v1/blobs/{account}/{blobName}` | Retrieve proof blob for verification |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> Base URL: `https://api.shelbynet.shelby.xyz/shelby`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## License
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT

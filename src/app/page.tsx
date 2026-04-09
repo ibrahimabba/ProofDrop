@@ -92,7 +92,7 @@ export default function Home() {
               Upload a File
             </h2>
             <p className="text-sm text-zinc-500 mb-6">
-              Drop any file to generate its SHA-256 hash and store the proof on mock Shelby.
+              Drop any file to generate its SHA-256 hash and store the proof on Shelby.
             </p>
             <FileUploader
               onProofCreated={() => {
@@ -108,7 +108,7 @@ export default function Home() {
               Stored Proofs
             </h2>
             <p className="text-sm text-zinc-500 mb-6">
-              All proofs stored on mock Shelby. Data resets on server restart.
+              All proofs stored on Shelby. Listing resets on server restart, but proofs persist on the network.
             </p>
             <ProofList proofs={proofs} loading={loadingProofs} />
           </div>
@@ -130,7 +130,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="w-full border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
         <div className="max-w-3xl mx-auto px-6 py-4 text-center text-xs text-zinc-400">
-          ProofDrop — File integrity proof of concept using mock Shelby storage
+          ProofDrop — File integrity proofs powered by Shelby blob storage
         </div>
       </footer>
     </div>

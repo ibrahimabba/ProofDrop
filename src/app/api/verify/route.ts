@@ -14,12 +14,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = verifyProof(id, hash);
+    const result = await verifyProof(id, hash);
     return NextResponse.json(result);
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request body" },
-      { status: 400 }
-    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Invalid request body";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }
