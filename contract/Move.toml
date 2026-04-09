@@ -1,0 +1,9 @@
+[package]
+name = "ProofDrop"
+version = "1.0.0"
+
+[addresses]
+proofdrop = "_"
+
+[dependencies]
+AptosFramework = { git = "https://github.com/aptos-labs/aptos-core.git", subdir = "aptos-move/framework/aptos-framework", rev = "main" }

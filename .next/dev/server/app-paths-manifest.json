@@ -1,5 +1,6 @@
 {
   "/api/proofs/route": "app/api/proofs/route.js",
+  "/api/upload/route": "app/api/upload/route.js",
   "/api/verify/route": "app/api/verify/route.js",
   "/page": "app/page.js"
 }

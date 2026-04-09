@@ -1,12 +1,10 @@
 /**
- * Proof store backed by the real Shelby blob storage API.
+ * Proof store — local in-memory index + best-effort Shelby blob backup.
  *
- * Each proof is stored as a JSON blob at:
+ * Each proof is stored locally AND uploaded to Shelby as a JSON blob at:
  *   /proofdrop/proofs/{proofId}
  *
- * A local in-memory index is maintained for listing. On a server
- * restart the index is empty, but individual proofs can still be
- * fetched / verified by ID from Shelby.
+ * Shelby is best-effort: if the upload or fetch fails, we fall back to local.
  */
 
 import { uploadBlob, getBlob } from "./shelby";
@@ -17,9 +15,11 @@ export interface Proof {
   fileSize: number;
   hash: string;
   timestamp: string; // ISO string
+  txHash?: string;   // Aptos on-chain transaction hash (if stored on-chain)
+  blobUrl?: string;  // Shelby blob download URL (if uploaded)
 }
 
-// In-memory index for listing (survives within a single server lifetime)
+// In-memory index (primary store)
 const proofIndex: Map<string, Proof> = new Map();
 
 /** Build the Shelby blob name for a proof. */
@@ -27,7 +27,7 @@ function blobName(id: string) {
   return `proofs/${id}`;
 }
 
-/** Save a new proof — writes to Shelby AND the local index. */
+/** Save a new proof — stores locally, best-effort uploads to Shelby. */
 export async function saveProof(
   data: Omit<Proof, "id" | "timestamp">
 ): Promise<Proof> {
@@ -37,13 +37,26 @@ export async function saveProof(
     timestamp: new Date().toISOString(),
   };
 
-  // Persist to Shelby as a JSON blob
-  await uploadBlob(blobName(proof.id), JSON.stringify(proof));
-
-  // Keep a local copy for fast listing
+  // Always save locally first
   proofIndex.set(proof.id, proof);
 
+  // Best-effort: persist to Shelby
+  try {
+    await uploadBlob(blobName(proof.id), JSON.stringify(proof));
+  } catch (err) {
+    console.warn("[Shelby] upload failed (non-fatal):", err);
+  }
+
   return proof;
+}
+
+/** Update an existing proof (e.g. add txHash after on-chain store). */
+export function updateProof(id: string, patch: Partial<Proof>): Proof | undefined {
+  const existing = proofIndex.get(id);
+  if (!existing) return undefined;
+  const updated = { ...existing, ...patch };
+  proofIndex.set(id, updated);
+  return updated;
 }
 
 /** Get all proofs from the local index, newest first. */
@@ -64,13 +77,12 @@ export async function getProofById(
   const local = proofIndex.get(id);
   if (local) return local;
 
-  // Fallback: fetch from Shelby
-  const raw = await getBlob(blobName(id));
-  if (!raw) return undefined;
-
+  // Fallback: try Shelby
   try {
+    const raw = await getBlob(blobName(id));
+    if (!raw) return undefined;
     const proof: Proof = JSON.parse(raw);
-    proofIndex.set(proof.id, proof); // cache locally
+    proofIndex.set(proof.id, proof);
     return proof;
   } catch {
     return undefined;
@@ -79,7 +91,6 @@ export async function getProofById(
 
 /**
  * Verify: does the given hash match the stored proof?
- * Fetches from Shelby if not in local cache.
  */
 export async function verifyProof(
   id: string,

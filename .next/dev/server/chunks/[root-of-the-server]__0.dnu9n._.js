@@ -56,7 +56,8 @@ __turbopack_context__.s([
  * Docs:
  *   Upload — PUT  /v1/blobs/{account}/{blobName}
  *   Get    — GET  /v1/blobs/{account}/{blobName}
- */ const SHELBY_BASE_URL = "https://api.shelbynet.shelby.xyz/shelby";
+ */ // const SHELBY_BASE_URL = "https://api.shelbynet.shelby.xyz/shelby";
+const SHELBY_BASE_URL = "http://localhost:9090"; // Localhost Shelby instance
 /** Default account used for storing proofs. Override via env var if needed. */ const SHELBY_ACCOUNT = process.env.SHELBY_ACCOUNT ?? "proofdrop";
 async function uploadBlob(blobName, data) {
     const url = `${SHELBY_BASE_URL}/v1/blobs/${SHELBY_ACCOUNT}/${blobName}`;
@@ -97,21 +98,21 @@ __turbopack_context__.s([
     ()=>getProofById,
     "saveProof",
     ()=>saveProof,
+    "updateProof",
+    ()=>updateProof,
     "verifyProof",
     ()=>verifyProof
 ]);
 /**
- * Proof store backed by the real Shelby blob storage API.
+ * Proof store — local in-memory index + best-effort Shelby blob backup.
  *
- * Each proof is stored as a JSON blob at:
+ * Each proof is stored locally AND uploaded to Shelby as a JSON blob at:
  *   /proofdrop/proofs/{proofId}
  *
- * A local in-memory index is maintained for listing. On a server
- * restart the index is empty, but individual proofs can still be
- * fetched / verified by ID from Shelby.
+ * Shelby is best-effort: if the upload or fetch fails, we fall back to local.
  */ var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$shelby$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/shelby.ts [app-route] (ecmascript)");
 ;
-// In-memory index for listing (survives within a single server lifetime)
+// In-memory index (primary store)
 const proofIndex = new Map();
 /** Build the Shelby blob name for a proof. */ function blobName(id) {
     return `proofs/${id}`;
@@ -122,11 +123,25 @@ async function saveProof(data) {
         id: crypto.randomUUID(),
         timestamp: new Date().toISOString()
     };
-    // Persist to Shelby as a JSON blob
-    await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$shelby$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["uploadBlob"])(blobName(proof.id), JSON.stringify(proof));
-    // Keep a local copy for fast listing
+    // Always save locally first
     proofIndex.set(proof.id, proof);
+    // Best-effort: persist to Shelby
+    try {
+        await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$shelby$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["uploadBlob"])(blobName(proof.id), JSON.stringify(proof));
+    } catch (err) {
+        console.warn("[Shelby] upload failed (non-fatal):", err);
+    }
     return proof;
+}
+function updateProof(id, patch) {
+    const existing = proofIndex.get(id);
+    if (!existing) return undefined;
+    const updated = {
+        ...existing,
+        ...patch
+    };
+    proofIndex.set(id, updated);
+    return updated;
 }
 function getAllProofs() {
     return Array.from(proofIndex.values()).sort((a, b)=>new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -134,12 +149,12 @@ function getAllProofs() {
 async function getProofById(id) {
     const local = proofIndex.get(id);
     if (local) return local;
-    // Fallback: fetch from Shelby
-    const raw = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$shelby$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["getBlob"])(blobName(id));
-    if (!raw) return undefined;
+    // Fallback: try Shelby
     try {
+        const raw = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$shelby$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["getBlob"])(blobName(id));
+        if (!raw) return undefined;
         const proof = JSON.parse(raw);
-        proofIndex.set(proof.id, proof); // cache locally
+        proofIndex.set(proof.id, proof);
         return proof;
     } catch  {
         return undefined;

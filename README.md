@@ -1,6 +1,6 @@
 # ProofDrop
 
-**File integrity proofs powered by Shelby** — upload any file, generate its SHA-256 hash, store the proof as a blob on the [Shelby network](https://docs.shelby.xyz), and verify it later.
+**File integrity proofs powered by Aptos blockchain** — upload any file, generate its SHA-256 hash, store the proof locally or immutably on-chain, and verify it later.
 
 ## What It Does
 
@@ -8,8 +8,9 @@
 |------|-------------|
 | 📄 **Upload** | Drag-and-drop or browse to select any file. |
 | 🔒 **Hash** | A SHA-256 hash is generated client-side using the Web Crypto API. |
-| 📦 **Store** | The proof (hash + metadata) is uploaded as a JSON blob to the Shelby blob storage API. |
-| 🔍 **Verify** | Re-upload the same file and enter its Proof ID to verify the hash matches the one stored on Shelby. |
+| 📦 **Store** | Store locally, upload to Shelby (get shareable download link), or on-chain (Aptos blockchain). |
+| 🔗 **Share** | Get a copyable blob URL to download the file from Shelby network. |
+| 🔍 **Verify** | Re-upload the same file and enter its Proof ID to verify the hash matches. |
 
 ## Tech Stack
 
@@ -17,7 +18,8 @@
 - **React 19**
 - **TypeScript**
 - **Tailwind CSS 4**
-- **Shelby Blob Storage API** (`api.shelbynet.shelby.xyz`)
+- **Aptos Blockchain** — on-chain proof storage with Move smart contract
+- **Aptos Wallet Adapter** — connect Petra & other wallets
 - Web Crypto API for SHA-256 hashing
 
 ## Project Structure
@@ -26,19 +28,28 @@
 src/
 ├── app/
 │   ├── page.tsx              # Main UI — tabs for Upload, Proofs, Verify
-│   ├── layout.tsx            # Root layout
+│   ├── layout.tsx            # Root layout with WalletProvider
 │   ├── globals.css           # Tailwind + global styles
 │   └── api/
-│       ├── proofs/route.ts   # GET all proofs / POST new proof
+│       ├── proofs/route.ts   # GET all proofs / POST new / PATCH update
 │       └── verify/route.ts   # POST verify a hash against a stored proof
 ├── components/
 │   ├── FileUploader.tsx      # Drag-and-drop upload + hash + store flow
-│   ├── ProofList.tsx         # Displays all stored proofs
-│   └── VerifySection.tsx     # Re-upload + proof ID verification form
+│   ├── ProofList.tsx         # Displays all stored proofs (on-chain badge)
+│   ├── VerifySection.tsx     # Re-upload + proof ID verification form
+│   └── WalletConnect.tsx     # Aptos wallet connect/disconnect button
+├── context/
+│   └── WalletProvider.tsx    # Aptos wallet adapter provider
 └── lib/
     ├── hash.ts               # SHA-256 file hashing utility
-    ├── shelby.ts             # Shelby API client (uploadBlob / getBlob)
-    └── store.ts              # Proof storage layer backed by Shelby
+    ├── aptos.ts              # Aptos client (build tx payloads, view functions)
+    ├── shelby.ts             # (Optional) Shelby blob storage API client
+    └── store.ts              # Proof storage layer (local + optional Shelby)
+
+contract/
+├── Move.toml                 # Move package config
+└── sources/
+    └── ProofDrop.move        # On-chain proof storage smart contract
 ```
 
 ## Getting Started
@@ -47,10 +58,16 @@ src/
 # Install dependencies
 npm install
 
-# (Optional) Set a custom Shelby account name
-export SHELBY_ACCOUNT=proofdrop
+# (Optional) Deploy the Move smart contract
+cd contract
+aptos move compile
+aptos move publish --named-addresses proofdrop=YOUR_ADDRESS
+
+# Set the module address in .env.local
+echo "NEXT_PUBLIC_MODULE_ADDRESS=YOUR_DEPLOYED_ADDRESS" > .env.local
 
 # Start the dev server
+cd ..
 npm run dev
 ```
 
@@ -58,19 +75,51 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## How It Works
 
-1. **Upload a file** — the app reads the file in the browser and computes a SHA-256 hash (nothing leaves the browser at this step).
-2. **Store the proof** — the hash and file metadata are sent to `/api/proofs`, which uploads a JSON blob to Shelby via `PUT /v1/blobs/{account}/proofs/{id}`.
-3. **View proofs** — the "Stored Proofs" tab lists all proofs from a local index (resets on server restart, but blobs persist on Shelby).
-4. **Verify** — on the "Verify" tab, paste a Proof ID and re-upload the original file. The server fetches the proof from Shelby via `GET /v1/blobs/{account}/proofs/{id}` and compares hashes.
+### Local Storage (Default)
+1. **Upload a file** — computes SHA-256 hash in browser
+2. **Store locally** — saved on the Next.js server (in-memory)
+3. **View proofs** — lists all proofs in the "Stored Proofs" tab
+4. **Verify** — re-upload the file + proof ID to verify the hash matches
 
-## Shelby API Endpoints Used
+### On-Chain Storage (Wallet Required)
+1. **Connect wallet** — click "Connect Wallet" → select Petra or another Aptos wallet
+2. **Enable on-chain** — toggle "🔗 Store proof on-chain" before uploading
+3. **Submit transaction** — proof is stored immutably in the Aptos blockchain
+4. **View on explorer** — click the transaction hash to see it on Aptos Explorer
+5. **Verify on-chain** — anyone can verify the proof exists on-chain forever
 
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| `PUT`  | `/v1/blobs/{account}/{blobName}` | Upload proof blob |
-| `GET`  | `/v1/blobs/{account}/{blobName}` | Retrieve proof blob for verification |
+## Move Smart Contract
 
-> Base URL: `https://api.shelbynet.shelby.xyz/shelby`
+The `proofdrop::proof_store` module stores proofs on Aptos with these functions:
+
+### Entry Functions (Require Transaction)
+- **`store_proof`** — store a proof on-chain (emits `ProofCreated` event)
+- **`verify_proof`** — verify a hash matches a stored proof (emits `ProofVerified` event)
+
+### View Functions (Read-Only)
+- **`get_proof`** — fetch a proof by owner + proof ID
+- **`verify_hash`** — check if a hash matches a stored proof (returns `bool`)
+- **`get_proof_count`** — get total proofs stored by an account
+
+## Aptos Integration
+
+### Testnet
+- **Network**: Aptos Testnet
+- **Explorer**: https://explorer.aptoslabs.com/?network=testnet
+- **Faucet**: https://aptoslabs.com/testnet-faucet
+
+### Deployment
+```bash
+cd contract
+aptos init --network testnet
+aptos move compile
+aptos move publish --named-addresses proofdrop=$(aptos config show-profiles --profile default | grep 'account' | awk '{print $2}')
+```
+
+Copy the deployed module address and set it in `.env.local`:
+```
+NEXT_PUBLIC_MODULE_ADDRESS=0x...
+```
 
 ## License
 

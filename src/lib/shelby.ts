@@ -6,7 +6,8 @@
  *   Get    — GET  /v1/blobs/{account}/{blobName}
  */
 
-const SHELBY_BASE_URL = "https://api.shelbynet.shelby.xyz/shelby";
+// const SHELBY_BASE_URL = "https://api.shelbynet.shelby.xyz/shelby";
+const SHELBY_BASE_URL = "http://localhost:9090"; // Localhost Shelby instance
 
 /** Default account used for storing proofs. Override via env var if needed. */
 const SHELBY_ACCOUNT = process.env.SHELBY_ACCOUNT ?? "proofdrop";

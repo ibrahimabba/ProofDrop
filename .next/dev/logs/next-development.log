@@ -1,7 +1,3 @@
-{"timestamp":"00:00:00.757","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:00:08.525","source":"Browser","level":"INFO","message":"%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"}
-{"timestamp":"00:16:53.613","source":"Server","level":"LOG","message":"✓ Compiled in 13ms"}
-{"timestamp":"00:17:04.557","source":"Server","level":"LOG","message":"✓ Compiled in 12ms"}
-{"timestamp":"00:17:11.431","source":"Server","level":"LOG","message":"✓ Compiled in 10ms"}
-{"timestamp":"00:17:23.147","source":"Server","level":"LOG","message":"✓ Compiled in 14ms"}
-{"timestamp":"00:20:46.041","source":"Browser","level":"INFO","message":"%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"}
+{"timestamp":"00:00:00.956","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:10.809","source":"Browser","level":"INFO","message":"%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"}
+{"timestamp":"00:01:15.641","source":"Server","level":"WARN","message":"[Shelby] upload failed (non-fatal): TypeError: fetch failed"}

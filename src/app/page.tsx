@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import FileUploader from "@/components/FileUploader";
 import ProofList from "@/components/ProofList";
 import VerifySection from "@/components/VerifySection";
+import WalletConnect from "@/components/WalletConnect";
 
 interface Proof {
   id: string;
@@ -11,6 +12,8 @@ interface Proof {
   fileSize: number;
   hash: string;
   timestamp: string;
+  txHash?: string;
+  blobUrl?: string;
 }
 
 type Tab = "upload" | "proofs" | "verify";
@@ -47,18 +50,21 @@ export default function Home() {
     <div className="flex flex-col flex-1 items-center bg-zinc-50 dark:bg-black font-sans">
       {/* Header */}
       <header className="w-full border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-        <div className="max-w-3xl mx-auto px-6 py-5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white text-lg font-bold">
-            P
+        <div className="max-w-3xl mx-auto px-6 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white text-lg font-bold">
+              P
+            </div>
+            <div>
+              <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                ProofDrop
+              </h1>
+              <p className="text-xs text-zinc-500">
+                Upload · Hash · Store · Verify
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-              ProofDrop
-            </h1>
-            <p className="text-xs text-zinc-500">
-              Upload · Hash · Store · Verify
-            </p>
-          </div>
+          <WalletConnect />
         </div>
       </header>
 
@@ -92,7 +98,7 @@ export default function Home() {
               Upload a File
             </h2>
             <p className="text-sm text-zinc-500 mb-6">
-              Drop any file to generate its SHA-256 hash and store the proof on Shelby.
+              Drop any file to generate its SHA-256 hash and store the proof locally or on-chain (wallet required).
             </p>
             <FileUploader
               onProofCreated={() => {
@@ -108,7 +114,7 @@ export default function Home() {
               Stored Proofs
             </h2>
             <p className="text-sm text-zinc-500 mb-6">
-              All proofs stored on Shelby. Listing resets on server restart, but proofs persist on the network.
+              All proofs stored locally. On-chain proofs (with 🔗) are immutable on Aptos blockchain.
             </p>
             <ProofList proofs={proofs} loading={loadingProofs} />
           </div>
@@ -130,7 +136,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="w-full border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
         <div className="max-w-3xl mx-auto px-6 py-4 text-center text-xs text-zinc-400">
-          ProofDrop — File integrity proofs powered by Shelby blob storage
+          ProofDrop — File integrity proofs powered by Aptos blockchain
         </div>
       </footer>
     </div>

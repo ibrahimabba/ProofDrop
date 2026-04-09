@@ -9,6 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@aptos-labs/ts-sdk": "^5.2.1",
+    "@aptos-labs/wallet-adapter-react": "^8.3.3",
+    "@telegram-apps/bridge": "^2.11.0",
+    "@wallet-standard/core": "^1.1.1",
+    "got": "^15.0.1",
     "next": "16.2.3",
     "react": "19.2.4",
     "react-dom": "19.2.4"
